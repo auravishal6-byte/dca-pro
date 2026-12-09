@@ -1,4 +1,4 @@
-# DCA Pro — Made by Vishal
+# DCA Pro (v1.1)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -29,3 +29,9 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - Internet chahiye. Key ke bina app nahi chalega.
 - Gemini free tier ki daily limit hai — limit aane par app "Free tier ki limit hit ho gayi" batata hai, thodi der baad phir chalega.
 - Content Gemini banata hai, isliye har course thoda alag hoga. Galat content mile to "Naya course banao" se dobara banao.
+
+## v1.1 (Dec 10, 2026)
+- Model is no longer hard-coded. On startup / first failure the app calls the Gemini ListModels endpoint with your key and picks a real model that your key can use (flash models first), then caches it.
+- Fallback chain if a model returns 404: tries the next usable model before giving up.
+- Errors now show the real reason: HTTP status plus Google's own error message, in a readable dialog instead of a one-line toast.
+- Setup screen verifies the key against ListModels and tells you which model it picked.

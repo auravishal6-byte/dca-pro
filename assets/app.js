@@ -1,5 +1,5 @@
 /* DCA Pro - Made by Vishal. Gemini-powered 5-rule course app. */
-var MODEL = 'gemini-2.5-flash';
+var MODEL_CHAIN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-latest'];
 var BASE = 'https://generativelanguage.googleapis.com/v1beta';
 var S = { key:'', course:null, lessons:{}, tutor:{}, scores:{}, done:[], lastDay:1 };
 var cur = 'home', stack = [], busy = false;
@@ -33,19 +33,41 @@ function http(method, url, body){
     }
   });
 }
-function toast(m){ var t = document.getElementById('toast'); if(!t) return; t.textContent = m; t.className = 'toast show';
-  clearTimeout(t._t); t._t = setTimeout(function(){ t.className = 'toast'; }, 2800); }
-function errText(status, body){
-  var msg = '';
-  try{ var j = JSON.parse(body); msg = (j.error && j.error.message) || ''; }catch(e){}
-  if(status === -1) return 'Internet nahi mila. Data ya Wi-Fi check karke dobara try karo.';
-  if(status === 400 && /API key/i.test(msg)) return 'API key galat lag rahi hai. Setup me nayi key daalo.';
-  if(status === 403) return 'Key ka access nahi mila. Google AI Studio se nayi key banao.';
-  if(status === 404) return 'Model nahi mila. Key nayi banao ya app update karo.';
-  if(status === 429) return 'Free tier ki limit hit ho gayi. Thodi der baad try karo.';
-  if(status >= 500) return 'Gemini server busy hai. Ek baar phir try karo.';
-  return msg || ('Kuch galat ho gaya (code ' + status + ').');
+function toast(m){
+  m = String(m == null ? '' : m);
+  if(m.length > 80){ showErr(m); return; }
+  var t = document.getElementById('toast'); if(!t) return; t.textContent = m; t.className = 'toast show';
+  clearTimeout(t._t); t._t = setTimeout(function(){ t.className = 'toast'; }, 2800);
 }
+function showErr(msg){
+  var old = document.getElementById('errbox'); if(old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'errbox';
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(11,18,32,.55);z-index:60;display:flex;align-items:flex-end;padding:16px';
+  d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-height:74vh;overflow:auto;box-shadow:0 20px 40px rgba(16,24,40,.25)">' +
+    '<div style="font-size:15px;font-weight:750;color:#0B1220">Kuch atak gaya</div>' +
+    '<div style="font-size:12.5px;line-height:1.55;color:#475467;margin-top:8px;white-space:pre-wrap;word-break:break-word">' + esc(msg) + '</div>' +
+    '<button onclick="var e=document.getElementById(\'errbox\');if(e)e.remove()" style="margin-top:14px;width:100%;height:44px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14px;font-weight:700">Theek hai</button></div>';
+  document.body.appendChild(d);
+}
+function apiErr(status, body){
+  var raw = '';
+  try{ var j = JSON.parse(body); raw = (j.error && (j.error.message || j.error.status)) || ''; }catch(e){}
+  var t;
+  if(status === -1) t = 'Internet nahi mila. Data ya Wi-Fi check karke dobara try karo.';
+  else if(status === 400 && /API key/i.test(raw)) t = 'API key galat lag rahi hai. Setup me nayi key daalo.';
+  else if(status === 400) t = 'Gemini ne request reject kar di.';
+  else if(status === 403) t = 'Is key ka access nahi hai. Google AI Studio se nayi key banao.';
+  else if(status === 404) t = 'Ye model is key ke liye nahi mila.';
+  else if(status === 429) t = 'Free tier ki limit hit ho gayi. Thodi der baad try karo.';
+  else if(status >= 500) t = 'Gemini server busy hai. Ek baar phir try karo.';
+  else t = 'Gemini ne error diya.';
+  var out = t;
+  if(raw) out += '\nGoogle ne kaha: "' + raw + '"';
+  if(status > 0) out += '\n[HTTP ' + status + ']';
+  return { status: status, raw: raw, text: out };
+}
+function errText(status, body){ return apiErr(status, body).text; }
 function parseJSON(txt){
   if(!txt) return null;
   var t = String(txt).trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
@@ -53,20 +75,71 @@ function parseJSON(txt){
   if(a >= 0 && b > a) t = t.slice(a, b + 1);
   try{ return JSON.parse(t); }catch(e){ return null; }
 }
+function rankModel(name){
+  var n = String(name || '').replace(/^models\//, '');
+  if(!n) return -1;
+  if(/embedding|aqa|imagen|veo|tts|native-audio|image|live|learnlm/i.test(n)) return -1;
+  if(/^gemini-2\.5-flash$/.test(n)) return 100;
+  if(/^gemini-2\.0-flash$/.test(n)) return 95;
+  if(/^gemini-1\.5-flash/.test(n)) return 90;
+  if(/flash/.test(n) && !/thinking|exp/i.test(n)) return 80;
+  if(/gemini-2\.5/.test(n)) return 70;
+  if(/gemini/.test(n)) return 50;
+  return 10;
+}
+async function listModels(force){
+  if(!force && S._models && S._models.list && S._models.list.length && (Date.now() - (S._models.t || 0) < 43200000)) return S._models.list;
+  var r = await http('GET', BASE + '/models?pageSize=200&key=' + encodeURIComponent(S.key), '');
+  if(r.status !== 200) return null;
+  var j = null; try{ j = JSON.parse(r.body); }catch(e){ return null; }
+  var arr = (j.models || [])
+    .filter(function(m){ return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; })
+    .map(function(m){ return { n: String(m.name || '').replace(/^models\//, ''), s: rankModel(m.name) }; })
+    .filter(function(x){ return x.n && x.s > 0; })
+    .sort(function(a, b){ return b.s - a.s; })
+    .map(function(x){ return x.n; });
+  if(arr.length){ S._models = { t: Date.now(), list: arr }; save(); return arr; }
+  return null;
+}
+async function modelCandidates(){
+  var out = [], seen = {};
+  function push(n){ n = String(n || '').replace(/^models\//, ''); if(!n || seen[n]) return; seen[n] = 1; out.push(n); }
+  if(S.model) push(S.model);
+  var dyn = await listModels(false);
+  if(dyn) dyn.forEach(push);
+  MODEL_CHAIN.forEach(push);
+  return out;
+}
 async function gem(prompt, sys){
   var body = JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     systemInstruction: { parts: [{ text: sys }] },
     generationConfig: { temperature: 0.85, maxOutputTokens: 2600, responseMimeType: 'application/json' }
   });
-  var r = await http('POST', BASE + '/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(S.key), body);
-  if(r.status !== 200) throw new Error(errText(r.status, r.body));
-  var j = JSON.parse(r.body);
-  var cand = j.candidates && j.candidates[0];
-  var parts = (cand && cand.content && cand.content.parts) || [];
-  var text = parts.map(function(p){ return p.text || ''; }).join('');
-  if(!text) throw new Error('Gemini ne khaali jawab diya. Dobara try karo.');
-  return text;
+  var tried = {}, last = null;
+  for(var round = 0; round < 2; round++){
+    var cands = await modelCandidates();
+    for(var i = 0; i < cands.length && i < 4; i++){
+      if(tried[cands[i]]) continue;
+      tried[cands[i]] = 1;
+      var r = await http('POST', BASE + '/models/' + cands[i] + ':generateContent?key=' + encodeURIComponent(S.key), body);
+      if(r.status === 200){
+        if(S.model !== cands[i]){ S.model = cands[i]; save(); }
+        var j = JSON.parse(r.body);
+        var cand = j.candidates && j.candidates[0];
+        var parts = (cand && cand.content && cand.content.parts) || [];
+        var text = parts.map(function(p){ return p.text || ''; }).join('');
+        if(text) return text;
+        last = { model: cands[i], text: 'Gemini ne khaali jawab diya (' + cands[i] + '). Dobara try karo.' };
+        continue;
+      }
+      var e = apiErr(r.status, r.body); e.model = cands[i]; last = e;
+      var modelIssue = (r.status === 404) || /not found|not supported|does not exist|not available/i.test(e.raw);
+      if(!modelIssue) throw new Error(e.text + '\nModel: ' + cands[i]);
+    }
+    await listModels(true);
+  }
+  throw new Error((last && last.text ? last.text : 'Gemini se jawab nahi aaya.') + (last && last.model ? '\nModel: ' + last.model : ''));
 }
 async function gemJSON(prompt, sys){
   var t = await gem(prompt, sys);
@@ -162,8 +235,14 @@ async function verifyKey(){
   var r = await http('GET', BASE + '/models?key=' + encodeURIComponent(k), '');
   btn.disabled = false; btn.innerHTML = 'Save karo, shuru karte hain ' + ic('chev',17,'#fff',2.6);
   if(r.status !== 200){ msg.style.color = '#D92D20'; msg.textContent = errText(r.status, r.body); return; }
-  S.key = k; save();
-  toast('Key verified. Chalo shuru karte hain!');
+  S.key = k; S._models = null; S.model = ''; save();
+  var best = await listModels(true);
+  if(best && best.length){
+    S.model = best[0]; save();
+    toast('Key chal gayi. Model: ' + best[0]);
+  } else {
+    toast('Key sahi hai, par isme koi text model nahi mila. AI Studio me nayi key banao.');
+  }
   go(S.course ? 'home' : 'topic');
 }
 
