@@ -1,0 +1,31 @@
+# DCA Pro — Made by Vishal
+
+Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
+20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
+→ /10 rating + kya missing (Rule 4) → "9.5 banao" practice plan (Rule 5).
+
+## App kya karta hai
+- **Setup:** tumhari apni Gemini API key phone me save hoti hai (SharedPreferences), kisi server pe nahi jaati.
+- **Course:** topic + level + roz ka time → Gemini 6-point 20% core aur 14-din plan banata hai.
+- **Lesson:** har din simple Hinglish explanation, real example, practice task, self-check sawaal, tip.
+- **Tutor:** 3 sawaal ek-ek karke. Galat jawab par sirf hint — answer kabhi nahi. Hint button bhi hai.
+- **Result:** 10 me score, kya missing hai, weak areas with %, aur "9.5 banao" drills.
+- **Progress:** 14-din tracker, done days, average score, weak areas — sab phone me save rehta hai.
+
+## Technical
+- Kotlin nahi, plain Java + WebView (koi external dependency nahi, APK ~0.5 MB).
+- UI: `assets/index.html`, `assets/app.css`, `assets/app.js` (vanilla JS, no framework).
+- Native bridge: `java/com/vishal/dcapro/MainActivity.java` — `Android.http()`, `getKey/setKey`, `getState/setState`.
+- Model: `gemini-2.5-flash` via `https://generativelanguage.googleapis.com/v1beta`.
+- minSdk 26 (Android 8.0+), targetSdk 34. Internet permission only.
+
+## Khud build karna ho to
+1. Android SDK build-tools 34 + platform android-34 + JDK 17 chahiye.
+2. `bash build.sh` (paths script ke top me hain) — aapt2 → javac → d8 → zipalign → apksigner.
+3. Signing key: `keystore/dcapro.jks`, alias `dcapro`, store/key password `vishal123`.
+   **Isko sambhal ke rakho** — future update isi key se sign karna padega, warna phone update reject karega.
+
+## Limits (sach baat)
+- Internet chahiye. Key ke bina app nahi chalega.
+- Gemini free tier ki daily limit hai — limit aane par app "Free tier ki limit hit ho gayi" batata hai, thodi der baad phir chalega.
+- Content Gemini banata hai, isliye har course thoda alag hoga. Galat content mile to "Naya course banao" se dobara banao.
