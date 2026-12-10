@@ -1,4 +1,4 @@
-# DCA Pro (v1.2)
+# DCA Pro (v1.3)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -41,3 +41,11 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - The error dialog now has a "Phir try karo" button: one tap re-runs the exact same request, no retyping the topic.
 - If every model is busy the app says so plainly: Google busy hai, tumhari key me problem nahi hai.
 - Network timeouts tightened (15s connect / 45s read) so a dead connection fails fast instead of hanging.
+
+## v1.3 (Dec 10, 2026)
+- Background music: "Wallpaper" by Kevin MacLeod (incompetech.com), licensed under Creative Commons By Attribution 4.0. Shipped as assets/wallpaper.mp3 (mono 96 kbps, 2.6 MB).
+- Music starts on its own when the app opens. It loops and keeps playing across screens.
+- The control lives only on the Home screen: the round button bottom-right (green dot while playing) opens a sheet with play/pause, volume and an on/off switch. No music UI on any other screen.
+- The on/off choice and the volume are saved in app state. If music is switched off it stays off on the next launch until switched back on.
+- Music pauses when the app goes to the background and resumes on return if it is on (MainActivity onPause/onResume call window.__musicPause / __musicResume; WebView media autoplay is enabled with setMediaPlaybackRequiresUserGesture(false)).
+- CC BY credit appears in the music sheet and in Progress > Settings.

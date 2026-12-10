@@ -58,6 +58,88 @@ function showErr(msg, retryFn){
   window.__retry = function(){ if(!retryFn) return; try{ retryFn(); }catch(e){} };
 }
 function fail(e, retryFn){ showErr(e && e.message ? e.message : String(e), retryFn || null); }
+
+/* ---------- background music: "Wallpaper" by Kevin MacLeod (incompetech.com), CC BY 4.0 ---------- */
+var AU = null;
+function musicOn(){ return S.musicOn !== false; }
+function musicVolLevel(){ return (S.musicVol == null ? 0.6 : S.musicVol); }
+function audioEl(){
+  if(AU) return AU;
+  AU = document.createElement('audio');
+  AU.src = 'wallpaper.mp3';
+  AU.loop = true;
+  AU.preload = 'auto';
+  AU.volume = musicVolLevel();
+  AU.setAttribute('playsinline', '');
+  document.body.appendChild(AU);
+  return AU;
+}
+function musicPlay(){
+  if(!musicOn()) return;
+  var a = audioEl();
+  a.volume = musicVolLevel();
+  try{ var p = a.play(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+  syncMusic();
+}
+function musicPause(){ if(AU){ try{ AU.pause(); }catch(e){} } syncMusic(); }
+function musicToggle(){
+  S.musicOn = !musicOn();
+  save();
+  if(S.musicOn) musicPlay(); else musicPause();
+  syncMusic();
+}
+function musicSetVol(v){
+  v = Math.max(0, Math.min(100, parseInt(v, 10) || 0)) / 100;
+  S.musicVol = v; save();
+  if(AU) AU.volume = v;
+  syncMusic();
+}
+function openMusic(){ var m = document.getElementById('msheet'); if(m){ m.style.display = 'block'; syncMusic(); } }
+function closeMusic(){ var m = document.getElementById('msheet'); if(m) m.style.display = 'none'; }
+function playIcon(s){ return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5 19 12 8 18.5z"/></svg>'; }
+function pauseIcon(s){ return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="#fff"><rect x="7" y="5" width="3.6" height="14" rx="1.4"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.4"/></svg>'; }
+function syncMusic(){
+  var on = musicOn(), p = Math.round(musicVolLevel() * 100);
+  var dot = document.getElementById('mfabdot'); if(dot) dot.style.display = on ? 'block' : 'none';
+  var sw = document.getElementById('msw'); if(sw) sw.style.background = on ? '#4F46E5' : '#E4E7EC';
+  var kn = document.getElementById('mswi'); if(kn) kn.style.left = on ? '21px' : '3px';
+  var pi = document.getElementById('mplayicon'); if(pi) pi.innerHTML = on ? pauseIcon(20) : playIcon(20);
+  var st = document.getElementById('mstate'); if(st) st.textContent = on ? 'Chal raha hai' : 'Band hai';
+  var sl = document.getElementById('mslider'); if(sl) sl.style.background = 'linear-gradient(90deg,#4F46E5 0%,#4F46E5 ' + p + '%,#E4E7EC ' + p + '%,#E4E7EC 100%)';
+  var vp = document.getElementById('mvolpct'); if(vp) vp.textContent = p + '%';
+}
+function musicFab(){
+  return '<button class="mfab" onclick="openMusic()" aria-label="Music">' + ic('music', 24, '#fff') +
+    '<span class="dot" id="mfabdot" style="display:' + (musicOn() ? 'block' : 'none') + '"></span></button>';
+}
+function musicSheet(){
+  var on = musicOn(), p = Math.round(musicVolLevel() * 100);
+  return '<div class="msheet" id="msheet" style="display:none">' +
+    '<div class="grab"></div>' +
+    '<div class="row" style="gap:12px">' +
+      '<div class="mcover">' + ic('music', 22, '#fff') + '</div>' +
+      '<div class="grow"><div style="font-size:14.5px;font-weight:700;color:#0B1220">Wallpaper</div>' +
+        '<div class="tiny" style="margin-top:2px">Kevin MacLeod &middot; focus mode</div></div>' +
+      '<span class="chip" id="mstate" style="height:24px;font-size:10px">' + (on ? 'Chal raha hai' : 'Band hai') + '</span>' +
+    '</div>' +
+    '<div class="row" style="justify-content:center;margin-top:14px">' +
+      '<button class="mplay" onclick="musicToggle()"><span id="mplayicon">' + (on ? pauseIcon(20) : playIcon(20)) + '</span></button>' +
+    '</div>' +
+    '<div class="row" style="gap:10px;margin-top:16px">' + ic('vol', 18, '#667085') +
+      '<input id="mslider" class="mslider" type="range" min="0" max="100" value="' + p + '" oninput="musicSetVol(this.value)" style="background:linear-gradient(90deg,#4F46E5 0%,#4F46E5 ' + p + '%,#E4E7EC ' + p + '%,#E4E7EC 100%)">' +
+      '<span class="tiny" id="mvolpct" style="font-weight:700;color:#344054;min-width:34px;text-align:right">' + p + '%</span></div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid #F0F2F8">' +
+      '<div class="grow"><div style="font-size:13px;font-weight:650;color:#0B1220">Study ke waqt music</div>' +
+        '<div class="tiny" style="margin-top:2px">App khulte hi chalta hai, band karna ho to yahan se</div></div>' +
+      '<div class="msw" id="msw" onclick="musicToggle()" style="background:' + (on ? '#4F46E5' : '#E4E7EC') + '"><i id="mswi" style="left:' + (on ? '21px' : '3px') + '"></i></div>' +
+    '</div>' +
+    '<button class="btn ghost sm" style="margin-top:14px" onclick="closeMusic()">Panel band karo</button>' +
+    '<div class="tiny" style="margin-top:10px;text-align:center;color:#98A2B3">Music: "Wallpaper" &middot; Kevin MacLeod (incompetech.com) &middot; CC BY 4.0</div>' +
+  '</div>';
+}
+window.__musicPause = function(){ musicPause(); };
+window.__musicResume = function(){ if(musicOn()) musicPlay(); };
+
 function apiErr(status, body){
   var raw = '';
   try{ var j = JSON.parse(body); raw = (j.error && (j.error.message || j.error.status)) || ''; }catch(e){}
@@ -187,7 +269,9 @@ var IC = {
   trophy:'M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5v2A3.5 3.5 0 0 0 8 11M16 5.5h3v2a3.5 3.5 0 0 1-3 3.5M12 13v4M8.5 20h7',
   clock:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
   target:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
-  fire:'M12 3.5c3.5 4 5.5 6.5 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2.5-5 .3 1.4 1 2.2 2 2.6.4-2.6.5-4.6 1-7.1z'
+  fire:'M12 3.5c3.5 4 5.5 6.5 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2.5-5 .3 1.4 1 2.2 2 2.6.4-2.6.5-4.6 1-7.1z',
+  music:'M9 18V6l10-2v12M4 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M14 16a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+  vol:'M4 9.5h3.2L12 5.5v13L7.2 14.5H4zM15.5 9.2a4 4 0 0 1 0 5.6'
 };
 function ic(n, s, c, w){ s = s || 20; c = c || 'currentColor'; w = w || 2;
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + IC[n] + '"/></svg>'; }
@@ -650,7 +734,7 @@ VIEWS.home = function(){
       '<div class="row" style="padding:12px 0;border-top:1px solid #F0F2F8" onclick="go(\'topic\')">' +
         '<div class="ico" style="background:#F3EEFF;color:#7C3AED">' + ic('bolt',16,'#7C3AED') + '</div>' +
         '<div class="grow" style="font-size:13px;font-weight:650;color:#4F46E5">+ Naya course banao</div>' + ic('chev',17,'#98A2B3',2.2) + '</div></div>' +
-    '</div>' + foot() + nav('home'), 'home');
+    '</div>' + foot() + musicFab() + musicSheet() + nav('home'), 'home');
 };
 
 /* ---------- progress ---------- */
@@ -673,7 +757,8 @@ VIEWS.progress = function(){
         '<div class="bar" style="margin-top:5px;height:6px"><i style="width:' + w.p + '%;background:#F79009"></i></div>'; }).join('') : '<div class="sub" style="margin-top:8px">Koi weak area nahi.</div>') + '</div>' +
     '<div class="card" style="padding:4px 16px 6px"><div class="tiny" style="font-weight:700;letter-spacing:.06em;padding:12px 0 2px">SETTINGS</div>' +
       '<div class="row" style="padding:12px 0;border-top:1px solid #F0F2F8;margin-top:6px" onclick="go(\'setup\')"><div class="grow" style="font-size:13px;font-weight:650">Gemini key badlo</div>' + ic('chev',17,'#98A2B3',2.2) + '</div>' +
-      '<div class="row" style="padding:12px 0;border-top:1px solid #F0F2F8" onclick="newCourse()"><div class="grow" style="font-size:13px;font-weight:650">Naya course banao</div>' + ic('chev',17,'#98A2B3',2.2) + '</div></div>' +
+      '<div class="row" style="padding:12px 0;border-top:1px solid #F0F2F8" onclick="newCourse()"><div class="grow" style="font-size:13px;font-weight:650">Naya course banao</div>' + ic('chev',17,'#98A2B3',2.2) + '</div>' +
+      '<div style="padding:12px 0;border-top:1px solid #F0F2F8"><div class="tiny" style="line-height:1.5">Music: "Wallpaper" - Kevin MacLeod (incompetech.com), licensed under Creative Commons By Attribution 4.0 (creativecommons.org/licenses/by/4.0)</div></div></div>' +
     '</div>' + foot() + nav('progress'), 'progress');
 };
 function newCourse(){ S.course = null; S.lessons = {}; S.tutor = {}; S.scores = {}; S.done = []; save(); go('topic'); }
@@ -684,4 +769,5 @@ function newCourse(){ S.course = null; S.lessons = {}; S.tutor = {}; S.scores = 
   if(!S.key){ go('setup'); return; }
   if(!S.course){ go('topic'); return; }
   go('home');
+  musicPlay();
 })();
