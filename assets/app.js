@@ -48,11 +48,11 @@ function showErr(msg, retryFn){
   d.style.cssText = 'position:fixed;inset:0;background:rgba(11,18,32,.55);z-index:60;display:flex;align-items:flex-end;padding:16px';
   var close = "var e=document.getElementById('errbox');if(e)e.remove()";
   var btns = retryFn
-    ? '<button onclick="' + close + ';window.__retry&&window.__retry()" style="margin-top:14px;width:100%;height:46px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14.5px;font-weight:750">Phir try karo</button>' +
-      '<button onclick="' + close + '" style="margin-top:8px;width:100%;height:42px;border:1px solid #E4E7EC;border-radius:12px;background:#fff;color:#475467;font-size:13.5px;font-weight:650">Band karo</button>'
-    : '<button onclick="' + close + '" style="margin-top:14px;width:100%;height:44px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14px;font-weight:700">Theek hai</button>';
-  d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-height:74vh;overflow:auto;box-shadow:0 20px 40px rgba(16,24,40,.25)">' +
-    '<div style="font-size:15px;font-weight:750;color:#0B1220">Kuch atak gaya</div>' +
+    ? '<button onclick="' + close + ';window.__retry&&window.__retry()" style="margin-top:16px;width:100%;height:50px;border:2px solid #0B6B36;border-radius:16px;background:linear-gradient(180deg,#5EE0A6,#16A34A);color:#06281A;font-size:14.5px;font-weight:800;box-shadow:0 5px 0 #0B6B36">Phir try karo</button>' +
+      '<button onclick="' + close + '" style="margin-top:10px;width:100%;height:44px;border:2px solid #CFD9F0;border-radius:15px;background:linear-gradient(180deg,#FFFFFF,#EAF0FF);color:#1E2A55;font-size:13.5px;font-weight:750;box-shadow:0 4px 0 #CFD9F0">Band karo</button>'
+    : '<button onclick="' + close + '" style="margin-top:16px;width:100%;height:48px;border:2px solid #0B6B36;border-radius:16px;background:linear-gradient(180deg,#5EE0A6,#16A34A);color:#06281A;font-size:14px;font-weight:800;box-shadow:0 5px 0 #0B6B36">Theek hai</button>';
+  d.innerHTML = '<div style="background:linear-gradient(180deg,#FFFFFF,#F4F7FF);border:2px solid #D3DCF2;border-radius:22px;padding:18px;width:100%;max-height:74vh;overflow:auto;box-shadow:0 8px 0 #C7D3EE,0 20px 40px rgba(37,64,128,.28)">' +
+    '<div style="font-size:16px;font-weight:800;color:#101A38">Kuch atak gaya</div>' +
     '<div style="font-size:12.5px;line-height:1.55;color:#475467;margin-top:8px;white-space:pre-wrap;word-break:break-word">' + esc(msg) + '</div>' + btns + '</div>';
   document.body.appendChild(d);
   window.__retry = function(){ if(!retryFn) return; try{ retryFn(); }catch(e){} };
@@ -734,7 +734,7 @@ VIEWS.home = function(){
       '<div class="row" style="padding:12px 0;border-top:1px solid #F0F2F8" onclick="go(\'topic\')">' +
         '<div class="ico" style="background:#F3EEFF;color:#7C3AED">' + ic('bolt',16,'#7C3AED') + '</div>' +
         '<div class="grow" style="font-size:13px;font-weight:650;color:#4F46E5">+ Naya course banao</div>' + ic('chev',17,'#98A2B3',2.2) + '</div></div>' +
-    '</div>' + foot() + musicFab() + musicSheet() + nav('home'), 'home');
+    '</div>' + '<div style="height:58px"></div>' + foot() + musicFab() + musicSheet() + nav('home'), 'home');
 };
 
 /* ---------- progress ---------- */
