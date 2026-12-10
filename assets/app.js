@@ -4,7 +4,7 @@ var RETRY_CODES = { 408: 1, 429: 1, 500: 1, 502: 1, 503: 1, 504: 1 };
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 var BASE = 'https://generativelanguage.googleapis.com/v1beta';
 var S = { key:'', course:null, lessons:{}, tutor:{}, scores:{}, done:[], lastDay:1 };
-var cur = 'home', stack = [], busy = false;
+var cur = '', stack = [], busy = false;
 
 function load(){
   var raw = '';
@@ -46,7 +46,7 @@ function showErr(msg, retryFn){
   var d = document.createElement('div');
   d.id = 'errbox';
   d.style.cssText = 'position:fixed;inset:0;background:rgba(11,18,32,.55);z-index:60;display:flex;align-items:flex-end;padding:16px';
-  var close = "var e=document.getElementById('errbox');if(e)e.remove()";
+  var close = "window.__closeErr()";
   var btns = retryFn
     ? '<button onclick="' + close + ';window.__retry&&window.__retry()" style="margin-top:16px;width:100%;height:50px;border:2px solid #0B6B36;border-radius:16px;background:linear-gradient(180deg,#5EE0A6,#16A34A);color:#06281A;font-size:14.5px;font-weight:800;box-shadow:0 5px 0 #0B6B36">Phir try karo</button>' +
       '<button onclick="' + close + '" style="margin-top:10px;width:100%;height:44px;border:2px solid #CFD9F0;border-radius:15px;background:linear-gradient(180deg,#FFFFFF,#EAF0FF);color:#1E2A55;font-size:13.5px;font-weight:750;box-shadow:0 4px 0 #CFD9F0">Band karo</button>'
@@ -55,6 +55,12 @@ function showErr(msg, retryFn){
     '<div style="font-size:16px;font-weight:800;color:#101A38">Kuch atak gaya</div>' +
     '<div style="font-size:12.5px;line-height:1.55;color:#475467;margin-top:8px;white-space:pre-wrap;word-break:break-word">' + esc(msg) + '</div>' + btns + '</div>';
   document.body.appendChild(d);
+  window.__closeErr = function(){
+    var e = document.getElementById('errbox'); if(!e) return;
+    if(rm()){ e.remove(); return; }
+    e.classList.add('out');
+    setTimeout(function(){ if(e.parentNode) e.remove(); }, 160);
+  };
   window.__retry = function(){ if(!retryFn) return; try{ retryFn(); }catch(e){} };
 }
 function fail(e, retryFn){ showErr(e && e.message ? e.message : String(e), retryFn || null); }
@@ -95,7 +101,12 @@ function musicSetVol(v){
   syncMusic();
 }
 function openMusic(){ var m = document.getElementById('msheet'); if(m){ m.style.display = 'block'; syncMusic(); } }
-function closeMusic(){ var m = document.getElementById('msheet'); if(m) m.style.display = 'none'; }
+function closeMusic(){
+  var m = document.getElementById('msheet'); if(!m) return;
+  if(rm()){ m.style.display = 'none'; return; }
+  m.classList.add('out');
+  setTimeout(function(){ m.style.display = 'none'; m.classList.remove('out'); }, 170);
+}
 function playIcon(s){ return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5 19 12 8 18.5z"/></svg>'; }
 function pauseIcon(s){ return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="#fff"><rect x="7" y="5" width="3.6" height="14" rx="1.4"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.4"/></svg>'; }
 function syncMusic(){
@@ -296,10 +307,47 @@ function weakList(){ var m = {};
     return { n: n, p: Math.round(a.reduce(function(x, y){ return x + y; }, 0) / a.length) }; })
     .sort(function(a, b){ return a.p - b.p; }).slice(0, 3); }
 
-function mount(html, screen){ document.getElementById('app').innerHTML = html; cur = screen; window.scrollTo(0, 0); }
+function mount(html, screen){
+  var app = document.getElementById('app'), same = (cur === screen);
+  app.innerHTML = html; cur = screen; window.scrollTo(0, 0);
+  app.className = 'app' + (same ? ' noanim' : '');
+  if(!same) animIn();
+}
+function rm(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+function animIn(){
+  if(rm()) return;
+  var i, els = document.querySelectorAll('.wrap > *, .appbar, .li'), n = 0;
+  for(i = 0; i < els.length; i++){ els[i].style.setProperty('--i', Math.min(n++, 6)); }
+  var cells = document.querySelectorAll('.grid7 .cell');
+  for(i = 0; i < cells.length; i++){ cells[i].style.setProperty('--i', i); }
+  ringIn();
+}
+function ringIn(){
+  var cs = document.querySelectorAll('svg circle[stroke-dasharray]');
+  for(var i = 0; i < cs.length; i++){ (function(c){
+    var target = c.getAttribute('stroke-dashoffset') || '0';
+    var total = parseFloat(c.getAttribute('stroke-dasharray')) || 0;
+    if(!total) return;
+    c.style.strokeDashoffset = total;
+    c.getBoundingClientRect();
+    c.style.transition = 'stroke-dashoffset 900ms cubic-bezier(.22,1,.36,1)';
+    requestAnimationFrame(function(){ c.style.strokeDashoffset = target; });
+  })(cs[i]); }
+}
+function countUp(target){
+  var el = document.getElementById('scnum');
+  if(!el) return;
+  if(rm()){ el.textContent = Number(target).toFixed(1); return; }
+  var start = performance.now(), dur = 780;
+  (function step(now){
+    var p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = (Number(target) * e).toFixed(1);
+    if(p < 1) requestAnimationFrame(step); else el.textContent = Number(target).toFixed(1);
+  })(performance.now());
+}
 var VIEWS = {};
 function go(screen, params){
-  if(screen !== cur) stack.push({ s: cur, p: window.__p });
+  if(cur && screen !== cur) stack.push({ s: cur, p: window.__p });
   window.__p = params || null;
   (VIEWS[screen] || VIEWS.home)();
 }
@@ -632,7 +680,7 @@ VIEWS.result = function(){
         '<circle cx="93" cy="93" r="62" fill="none" stroke="#EAECF5" stroke-width="14"/>' +
         '<circle cx="93" cy="93" r="62" fill="none" stroke="url(#g1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 93 93)"/></svg>' +
         '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
-          '<div style="font-size:42px;font-weight:780;line-height:1">' + sc.toFixed(1) + '<span style="color:#98A2B3;font-size:15px;font-weight:650"> /10</span></div>' +
+          '<div style="font-size:42px;font-weight:780;line-height:1"><span id="scnum">' + sc.toFixed(1) + '</span><span style="color:#98A2B3;font-size:15px;font-weight:650"> /10</span></div>' +
           '<div class="tiny" style="margin-top:5px">AAJ KA SCORE</div></div></div>' +
       '<div class="h2" style="margin-top:12px;text-align:center">' + esc(R.line || 'Aaj ka result ready hai.') + '</div>' +
       '<div class="sub" style="text-align:center;margin-top:5px">Tutor ne 3 sawaal poochhe · ' + (R.hints || 0) + ' hint liye</div></div>' +
@@ -643,6 +691,7 @@ VIEWS.result = function(){
     '<div class="pad"></div>' +
     '<div class="wrap" style="padding-top:12px"><button class="btn" onclick="go(\'ninety\',{day:' + d + '})">' + ic('bolt',17,'#fff') + ' 9.5 banao — weak areas pe practice</button>' +
       '<button class="btn ghost sm" style="margin-top:9px" onclick="openDay(' + next + ')">Day ' + next + ' shuru karo</button></div>' + foot(), 'result');
+  countUp(sc);
 };
 async function makeScore(d){
   var st = S.tutor[d] || { log: [], hints: 0 };

@@ -1,4 +1,4 @@
-# DCA Pro (v1.4)
+# DCA Pro (v1.5)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -11,6 +11,7 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - **Tutor:** 3 sawaal ek-ek karke. Galat jawab par sirf hint — answer kabhi nahi. Hint button bhi hai.
 - **Result:** 10 me score, kya missing hai, weak areas with %, aur "9.5 banao" drills.
 - **Progress:** 14-din tracker, done days, average score, weak areas — sab phone me save rehta hai.
+- **Motion (v1.5):** screen me aate hi cards ek ke baad ek ubhar ke aate hain, day tiles pop hote hain, progress bars 0 se bharte hain, result ka score ring draw hota hai aur number count hota hai, music panel neeche se slide hota hai, error dialog ubhar ke aata hai. Sab transform/opacity pe chalta hai, prefers-reduced-motion respect karta hai.
 - **Look (v1.4):** chunky 3D UI — cards aur buttons ubhre hue, dabane par neeche jaate hain, purple hero, green action buttons, chunky day tiles. Layout, wording aur behaviour v1.3 jaisa hi hai.
 
 ## Technical

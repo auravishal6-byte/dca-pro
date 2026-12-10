@@ -115,3 +115,34 @@ textarea.inp{resize:none;min-height:76px;line-height:1.45}
 
 /* keep the raised send button inside its input row */
 .row[style*="padding:7px 7px 7px 14px"]{padding-bottom:13px!important}
+
+/* ---------- motion (v1.5) ---------- */
+@keyframes rise{from{opacity:.32;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes popIn{0%{opacity:0;transform:scale(.84)}62%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes barIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes sheetOut{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes dlgOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.98)}}
+
+.appbar{animation:fadeIn .26s ease both}
+.wrap > *{animation:rise .3s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0) * 34ms)}
+.li{animation:rise .28s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0) * 22ms)}
+.grid7 .cell{animation:popIn .34s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0) * 26ms)}
+.bar i{transform-origin:left center;animation:barIn .8s cubic-bezier(.22,1,.36,1) backwards;animation-delay:.12s}
+.li:active{transform:scale(.992)}
+.chip:active{transform:translateY(2px);box-shadow:none}
+.msheet{animation:sheetIn .3s cubic-bezier(.22,1,.36,1) both}
+.msheet.out{animation:sheetOut .17s ease both}
+#errbox{animation:fadeIn .18s ease both}
+#errbox > div{animation:dlgIn .28s cubic-bezier(.22,1,.36,1) both}
+#errbox.out{animation:fadeOut .16s ease both}
+#errbox.out > div{animation:dlgOut .16s ease both}
+.noanim .appbar,.noanim .wrap > *,.noanim .li,.noanim .grid7 .cell,.noanim .bar i{animation:none!important}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}
+  .msheet.out{animation:none}
+}

@@ -10,7 +10,7 @@ rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 "$BT/aapt2" compile --dir "$APP/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" --manifest "$APP/AndroidManifest.xml" \
   -R "$OUT/res.zip" -A "$APP/assets" --java "$OUT/gen" \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 5 --version-name 1.4 --auto-add-overlay
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 6 --version-name 1.5 --auto-add-overlay
 javac -source 8 -target 8 -bootclasspath "$AJ" -classpath "$AJ" -d "$OUT/classes" \
   "$APP"/java/com/vishal/dcapro/*.java "$OUT"/gen/com/vishal/dcapro/R.java
 "$BT/d8" --lib "$AJ" --min-api 26 --output "$OUT/dex" "$OUT"/classes/com/vishal/dcapro/*.class
