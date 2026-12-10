@@ -1,5 +1,7 @@
 /* DCA Pro - Made by Vishal. Gemini-powered 5-rule course app. */
 var MODEL_CHAIN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-latest'];
+var RETRY_CODES = { 408: 1, 429: 1, 500: 1, 502: 1, 503: 1, 504: 1 };
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 var BASE = 'https://generativelanguage.googleapis.com/v1beta';
 var S = { key:'', course:null, lessons:{}, tutor:{}, scores:{}, done:[], lastDay:1 };
 var cur = 'home', stack = [], busy = false;
@@ -39,17 +41,23 @@ function toast(m){
   var t = document.getElementById('toast'); if(!t) return; t.textContent = m; t.className = 'toast show';
   clearTimeout(t._t); t._t = setTimeout(function(){ t.className = 'toast'; }, 2800);
 }
-function showErr(msg){
+function showErr(msg, retryFn){
   var old = document.getElementById('errbox'); if(old) old.remove();
   var d = document.createElement('div');
   d.id = 'errbox';
   d.style.cssText = 'position:fixed;inset:0;background:rgba(11,18,32,.55);z-index:60;display:flex;align-items:flex-end;padding:16px';
+  var close = "var e=document.getElementById('errbox');if(e)e.remove()";
+  var btns = retryFn
+    ? '<button onclick="' + close + ';window.__retry&&window.__retry()" style="margin-top:14px;width:100%;height:46px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14.5px;font-weight:750">Phir try karo</button>' +
+      '<button onclick="' + close + '" style="margin-top:8px;width:100%;height:42px;border:1px solid #E4E7EC;border-radius:12px;background:#fff;color:#475467;font-size:13.5px;font-weight:650">Band karo</button>'
+    : '<button onclick="' + close + '" style="margin-top:14px;width:100%;height:44px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14px;font-weight:700">Theek hai</button>';
   d.innerHTML = '<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-height:74vh;overflow:auto;box-shadow:0 20px 40px rgba(16,24,40,.25)">' +
     '<div style="font-size:15px;font-weight:750;color:#0B1220">Kuch atak gaya</div>' +
-    '<div style="font-size:12.5px;line-height:1.55;color:#475467;margin-top:8px;white-space:pre-wrap;word-break:break-word">' + esc(msg) + '</div>' +
-    '<button onclick="var e=document.getElementById(\'errbox\');if(e)e.remove()" style="margin-top:14px;width:100%;height:44px;border:0;border-radius:12px;background:#4F46E5;color:#fff;font-size:14px;font-weight:700">Theek hai</button></div>';
+    '<div style="font-size:12.5px;line-height:1.55;color:#475467;margin-top:8px;white-space:pre-wrap;word-break:break-word">' + esc(msg) + '</div>' + btns + '</div>';
   document.body.appendChild(d);
+  window.__retry = function(){ if(!retryFn) return; try{ retryFn(); }catch(e){} };
 }
+function fail(e, retryFn){ showErr(e && e.message ? e.message : String(e), retryFn || null); }
 function apiErr(status, body){
   var raw = '';
   try{ var j = JSON.parse(body); raw = (j.error && (j.error.message || j.error.status)) || ''; }catch(e){}
@@ -116,30 +124,45 @@ async function gem(prompt, sys){
     systemInstruction: { parts: [{ text: sys }] },
     generationConfig: { temperature: 0.85, maxOutputTokens: 2600, responseMimeType: 'application/json' }
   });
-  var tried = {}, last = null;
+  var tried = {}, last = null, allBusy = true, attempts = 0;
   for(var round = 0; round < 2; round++){
     var cands = await modelCandidates();
     for(var i = 0; i < cands.length && i < 4; i++){
       if(tried[cands[i]]) continue;
       tried[cands[i]] = 1;
-      var r = await http('POST', BASE + '/models/' + cands[i] + ':generateContent?key=' + encodeURIComponent(S.key), body);
-      if(r.status === 200){
-        if(S.model !== cands[i]){ S.model = cands[i]; save(); }
-        var j = JSON.parse(r.body);
-        var cand = j.candidates && j.candidates[0];
-        var parts = (cand && cand.content && cand.content.parts) || [];
-        var text = parts.map(function(p){ return p.text || ''; }).join('');
-        if(text) return text;
-        last = { model: cands[i], text: 'Gemini ne khaali jawab diya (' + cands[i] + '). Dobara try karo.' };
-        continue;
+      for(var a = 0; a < 3; a++){
+        if(attempts++ > 11) break;
+        var r = await http('POST', BASE + '/models/' + cands[i] + ':generateContent?key=' + encodeURIComponent(S.key), body);
+        if(r.status === 200){
+          if(S.model !== cands[i]){ S.model = cands[i]; save(); }
+          var j = JSON.parse(r.body);
+          var cand = j.candidates && j.candidates[0];
+          var parts = (cand && cand.content && cand.content.parts) || [];
+          var text = parts.map(function(p){ return p.text || ''; }).join('');
+          if(text) return text;
+          allBusy = false;
+          last = { model: cands[i], text: 'Gemini ne khaali jawab diya (' + cands[i] + '). Dobara try karo.' };
+          break;
+        }
+        var e = apiErr(r.status, r.body); e.model = cands[i]; last = e;
+        if(r.status === -1 || RETRY_CODES[r.status]){
+          if(a < 2){ await sleep(a === 0 ? 900 : 2200); continue; }
+          break;
+        }
+        allBusy = false;
+        var modelIssue = (r.status === 404) || /not found|not supported|does not exist|not available/i.test(e.raw);
+        if(modelIssue) break;
+        throw new Error(e.text + '\nModel: ' + cands[i]);
       }
-      var e = apiErr(r.status, r.body); e.model = cands[i]; last = e;
-      var modelIssue = (r.status === 404) || /not found|not supported|does not exist|not available/i.test(e.raw);
-      if(!modelIssue) throw new Error(e.text + '\nModel: ' + cands[i]);
     }
     await listModels(true);
   }
-  throw new Error((last && last.text ? last.text : 'Gemini se jawab nahi aaya.') + (last && last.model ? '\nModel: ' + last.model : ''));
+  if(allBusy && last){
+    var g = last.raw ? '\nGoogle ne kaha: "' + last.raw + '"' : '';
+    if(last.status > 0) g += '\n[HTTP ' + last.status + ']';
+    throw new Error('Google busy hai (high demand). Tumhari key me koi problem nahi hai.\nThodi der baad "Phir try karo" dabao - wahi request dobara jayegi.' + g);
+  }
+  throw new Error(last ? (last.text + (last.model ? '\nModel: ' + last.model : '')) : 'Gemini se jawab nahi aaya.');
 }
 async function gemJSON(prompt, sys){
   var t = await gem(prompt, sys);
@@ -300,7 +323,7 @@ async function makeCourse(){
     save(); go('core');
   }catch(e){
     btn.disabled = false; btn.innerHTML = ic('bolt',18,'#fff') + ' Course banao';
-    toast(e.message);
+    fail(e, makeCourse);
   }
 }
 
@@ -420,7 +443,7 @@ async function checkSelf(d){
       'Agar jawab sahi hai to 1 line me praise karo. Agar galat ya adhoora hai to ANSWER mat batao — sirf hint do jo use sochne pe majboor kare.\n' +
       'JSON: {"correct":true,"feedback":"..."}', SYS);
     L.fb = { ok: !!o.correct, text: o.feedback || (o.correct ? 'Sahi jawab!' : 'Thoda aur socho.') };
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ checkSelf(d); }); }
   btn.disabled = false; btn.innerHTML = 'Jawab check karo';
   save(); VIEWS.lesson();
 }
@@ -464,7 +487,7 @@ async function startTutor(d){
     if(qs.length < 3) throw new Error('Tutor ke sawaal nahi bane. Dobara try karo.');
     S.tutor[d] = { qs: qs, i: 0, hints: 0, log: [{ who: 't', text: o.intro || 'Chalo shuru karte hain.' }, { who: 't', text: 'Sawaal 1: ' + qs[0] }] };
     save(); if(cur === 'tutor') VIEWS.tutor();
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ startTutor(d); }); }
 }
 async function evalAns(d, q, a){
   var o = await gemJSON('Topic: ' + (S.course.topic) + '. Sawaal: "' + q + '"\nUser ka jawab: "' + a + '"\n\n' +
@@ -486,7 +509,7 @@ async function sendAns(d){
     } else {
       st.hints++; st.log.push({ who: 'h', text: r.text || 'Thoda aur socho — jawab ke kareeb ho.' });
     }
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ evalAns(d, q, a); }); }
   save(); if(cur === 'tutor') VIEWS.tutor();
 }
 async function askHint(d){
@@ -494,7 +517,7 @@ async function askHint(d){
   try{
     var o = await gemJSON('Sawaal: "' + q + '"\nUser atka hai. ANSWER mat batao, sirf ek chhota hint do jo sochne ka raasta dikhaye.\nJSON: {"hint":"..."}', SYS);
     st.hints++; st.log.push({ who: 'h', text: o.hint || 'Sawaal ko dhyan se padho — keyword pe focus karo.' });
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ sendAns(d); }); }
   save(); if(cur === 'tutor') VIEWS.tutor();
 }
 
@@ -547,7 +570,7 @@ async function makeScore(d){
       'JSON: {"score":8.5,"line":"1 line Hinglish verdict","missing":["point 1","point 2","point 3"],"weak":[{"n":"weak area","p":40}]}', SYS);
     S.scores[d] = { score: Math.max(0, Math.min(10, Number(o.score) || 7)), line: o.line || '', missing: o.missing || [], weak: o.weak || [], hints: st.hints || 0 };
     save(); if(cur === 'result') VIEWS.result();
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ makeScore(d); }); }
 }
 
 /* ---------- 9.5 (rule 5) ---------- */
@@ -581,7 +604,7 @@ async function makeDrills(d){
       'JSON: {"drills":[{"t":"drill ka naam","how":"kaise kare, 1-2 line"}]}', SYS);
     R.drills = (o.drills || []).slice(0, 3);
     S.scores[d] = R; save(); if(cur === 'ninety') VIEWS.ninety();
-  }catch(e){ toast(e.message); }
+  }catch(e){ fail(e, function(){ makeDrills(d); }); }
 }
 
 /* ---------- home ---------- */

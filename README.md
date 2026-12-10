@@ -1,4 +1,4 @@
-# DCA Pro (v1.1)
+# DCA Pro (v1.2)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -35,3 +35,9 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - Fallback chain if a model returns 404: tries the next usable model before giving up.
 - Errors now show the real reason: HTTP status plus Google's own error message, in a readable dialog instead of a one-line toast.
 - Setup screen verifies the key against ListModels and tells you which model it picked.
+
+## v1.2 (Dec 10, 2026)
+- Busy Google: on 503 / 429 / 500 / 502 / 504 / timeout the app retries the same model after a short backoff (about 1s, then 2s), then moves on to the next model your key lists, and keeps walking the list instead of stopping at the first busy model.
+- The error dialog now has a "Phir try karo" button: one tap re-runs the exact same request, no retyping the topic.
+- If every model is busy the app says so plainly: Google busy hai, tumhari key me problem nahi hai.
+- Network timeouts tightened (15s connect / 45s read) so a dead connection fails fast instead of hanging.

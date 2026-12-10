@@ -129,8 +129,8 @@ public class MainActivity extends Activity {
                     String resp = "";
                     try {
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                        c.setConnectTimeout(20000);
-                        c.setReadTimeout(90000);
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(45000);
                         c.setRequestMethod(method);
                         c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                         if (body != null && body.length() > 0) {
