@@ -1,4 +1,4 @@
-# DCA Pro (v1.5)
+# DCA Pro (v1.6)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -51,3 +51,10 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - The on/off choice and the volume are saved in app state. If music is switched off it stays off on the next launch until switched back on.
 - Music pauses when the app goes to the background and resumes on return if it is on (MainActivity onPause/onResume call window.__musicPause / __musicResume; WebView media autoplay is enabled with setMediaPlaybackRequiresUserGesture(false)).
 - CC BY credit appears in the music sheet and in Progress > Settings.
+
+## v1.6 (Dec 12, 2026)
+- **Book flip:** jab bhi screen badalti hai, purana page kitaab ka panna jaisa Y-axis pe palat ke jata hai, kinare pe shadow ke saath. Aage jao to left, back jao to right.
+- Cards, list rows, 14-din ke day tiles aur tutor ke bubbles scroll me aate hi panna khulne ki tarah khulte hain (thoda tilt se seedha, shadow ke saath). Upar scroll karke wapas neeche aao to dobara khulte hain.
+- Har button dabane pe button khud halka sa palatta hai.
+- Baaki sab v1.5 jaisa hi hai: layout, wording, music, tutor, progress, scores.
+- Phone me "Remove animations" on ho to koi flip nahi chalta, sab turant dikhta hai.

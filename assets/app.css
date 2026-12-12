@@ -146,3 +146,30 @@ textarea.inp{resize:none;min-height:76px;line-height:1.45}
   *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}
   .msheet.out{animation:none}
 }
+
+/* ---------- book flip (v1.6) ---------- */
+/* screen change: the old page lifts and turns away like a book page */
+@keyframes pgOut{from{transform:rotateY(0deg);opacity:1}to{transform:rotateY(-94deg);opacity:.22}}
+@keyframes pgOutB{from{transform:rotateY(0deg);opacity:1}to{transform:rotateY(94deg);opacity:.22}}
+@keyframes pgShade{from{opacity:0}to{opacity:1}}
+.pgt{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:46;perspective:1500px;perspective-origin:50% 45%}
+.pgt-turn{position:absolute;inset:0;transform-origin:left center;backface-visibility:hidden;will-change:transform;
+  animation:pgOut .46s cubic-bezier(.45,.05,.35,1) both}
+.pgt.b .pgt-turn{transform-origin:right center;animation-name:pgOutB}
+.pgt-in{position:absolute;left:0;right:0;top:0;background:linear-gradient(180deg,#EDF1FC,#E7EDFB)}
+.pgt-in,.pgt-in *{animation:none!important;transition:none!important}
+.pgt-shade{position:absolute;inset:0;opacity:0;animation:pgShade .46s ease both;
+  background:linear-gradient(90deg,rgba(8,16,40,.6),rgba(8,16,40,.06) 45%,rgba(8,16,40,0) 68%)}
+.pgt.b .pgt-shade{background:linear-gradient(270deg,rgba(8,16,40,.6),rgba(8,16,40,.06) 45%,rgba(8,16,40,0) 68%)}
+
+/* cards, rows and tiles open like a page turning as they come into view */
+@keyframes bkOpen{
+  0%{opacity:0;transform:perspective(1000px) rotateY(-76deg);filter:brightness(.5)}
+  14%{opacity:.92}
+  30%{opacity:1;transform:perspective(1000px) rotateY(-24deg);filter:brightness(.92)}
+  74%{opacity:1;transform:perspective(1000px) rotateY(5deg);filter:brightness(1)}
+  100%{opacity:1;transform:perspective(1000px) rotateY(0deg);filter:brightness(1)}
+}
+.bk{animation:none!important;opacity:0;transform:perspective(1000px) rotateY(-76deg);transform-origin:0% 50%;
+  backface-visibility:hidden;will-change:transform,opacity}
+.bk-in{animation:bkOpen .58s cubic-bezier(.22,.9,.28,1) both!important}

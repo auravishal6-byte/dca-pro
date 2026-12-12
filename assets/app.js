@@ -308,11 +308,80 @@ function weakList(){ var m = {};
     .sort(function(a, b){ return a.p - b.p; }).slice(0, 3); }
 
 function mount(html, screen){
-  var app = document.getElementById('app'), same = (cur === screen);
+  var app = document.getElementById('app'), same = (cur === screen), from = cur;
+  if(!same && from && !rm()) pageTurnOut(app, window.__flipDir || 1);
   app.innerHTML = html; cur = screen; window.scrollTo(0, 0);
   app.className = 'app' + (same ? ' noanim' : '');
   if(!same) animIn();
+  armFlips();
 }
+
+/* ---------- book flip (v1.6): page turn on screen change, cards open on scroll ---------- */
+window.__flipDir = 1;
+function pageTurnOut(app, dir){
+  var y = window.scrollY || window.pageYOffset || 0;
+  var g = document.createElement('div');
+  g.className = 'pgt' + (dir < 0 ? ' b' : '');
+  var turn = document.createElement('div'); turn.className = 'pgt-turn';
+  var inner = document.createElement('div'); inner.className = 'pgt-in';
+  inner.style.transform = 'translateY(' + (-y) + 'px)';
+  var clone = app.cloneNode(true);
+  var ids = clone.querySelectorAll('[id]');
+  for(var i = 0; i < ids.length; i++) ids[i].removeAttribute('id');
+  var bks = clone.querySelectorAll('.bk, .bk-in');
+  for(var j = 0; j < bks.length; j++){ bks[j].classList.remove('bk'); bks[j].classList.remove('bk-in'); }
+  inner.appendChild(clone);
+  turn.appendChild(inner);
+  var sh = document.createElement('div'); sh.className = 'pgt-shade';
+  turn.appendChild(sh);
+  g.appendChild(turn);
+  document.body.appendChild(g);
+  setTimeout(function(){ if(g.parentNode) g.remove(); }, 520);
+}
+var flipObs = null;
+function armFlips(){
+  if(rm() || !window.IntersectionObserver) return;
+  var els = document.querySelectorAll('.hero, .card, .li, .bub, .grid7 .cell');
+  if(!els.length) return;
+  if(!flipObs){ flipObs = new IntersectionObserver(flipCb, { threshold: [0, .12], rootMargin: '0px 0px -4% 0px' }); }
+  else { flipObs.disconnect(); }
+  for(var i = 0; i < els.length; i++){
+    var el = els[i];
+    if(el.closest('.msheet') || el.closest('.pgt')) continue;
+    el.classList.remove('bk-in');
+    el.classList.add('bk');
+    flipObs.observe(el);
+  }
+}
+function flipCb(entries){
+  var show = [], vh = window.innerHeight;
+  for(var i = 0; i < entries.length; i++){
+    var e = entries[i], el = e.target;
+    if(e.isIntersecting){
+      if(!el.classList.contains('bk-in')) show.push(el);
+    } else if(el.classList.contains('bk-in') && e.boundingClientRect.top > vh * .9){
+      el.classList.remove('bk-in');   /* scrolled back above it: re-arm so it turns again on the way down */
+    }
+  }
+  show.sort(function(a, b){ return (a.compareDocumentPosition(b) & 4) ? -1 : 1; });
+  show.forEach(function(el, i){
+    setTimeout(function(){ el.classList.add('bk-in'); }, Math.min(i, 6) * 55);
+  });
+}
+/* every button press turns its own little page */
+document.addEventListener('click', function(e){
+  if(rm()) return;
+  var t = e.target;
+  while(t && t !== document.body && !(t.tagName === 'BUTTON' || (t.classList && (t.classList.contains('btn') || t.classList.contains('li') || t.classList.contains('chip'))) || t.getAttribute('onclick'))) t = t.parentElement;
+  if(!t || t === document.body || !t.animate) return;
+  try{
+    t.animate([
+      { transform: 'perspective(760px) rotateY(0deg)' },
+      { transform: 'perspective(760px) rotateY(-16deg) scale(.986)', offset: .45 },
+      { transform: 'perspective(760px) rotateY(0deg)' }
+    ], { duration: 420, easing: 'cubic-bezier(.3,.75,.3,1)' });
+  }catch(err){}
+}, true);
 function rm(){ try{ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
 function animIn(){
   if(rm()) return;
@@ -347,13 +416,14 @@ function countUp(target){
 }
 var VIEWS = {};
 function go(screen, params){
-  if(cur && screen !== cur) stack.push({ s: cur, p: window.__p });
+  if(cur && screen !== cur){ stack.push({ s: cur, p: window.__p }); window.__flipDir = 1; }
   window.__p = params || null;
   (VIEWS[screen] || VIEWS.home)();
 }
 function back(){
   var prev = stack.pop();
   if(!prev){ if(window.Android && Android.finishApp) Android.finishApp(); return; }
+  window.__flipDir = -1;
   window.__p = prev.p; (VIEWS[prev.s] || VIEWS.home)();
 }
 window.appBack = function(){ back(); };
