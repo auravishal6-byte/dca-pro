@@ -1,4 +1,4 @@
-# DCA Pro (v1.6.1)
+# DCA Pro (v1.7)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -64,3 +64,10 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - Fix: last card (SELF-CHECK SAWAAL) adhoora palta hua atak jata tha. Ab koi card beech me nahi rukta, page poora neeche tak scroll hota hai aur sab kuch poora dikhta hai.
 - Flip ab Web Animations API se chalta hai, CSS class se nahi: agar animation kisi phone pe na chale to card seedha dikhega, adhoora ya gayab nahi.
 - Baaki sab v1.6 jaisa hi.
+
+## v1.7 (Dec 12, 2026)
+- 14-Din Plan screen ka naya look: har din ek numbered ribbon banner - left me gradient ribbon pe bada number (01 se 14), ribbon ka tail card ke neeche mudta hai, card white arrow shape me right taraf point karta hai.
+- Har din ka apna colour, sequence me (red, orange, lime, teal, blue, violet, ... 14 tak).
+- Row pe wahi purani info: din ka topic, ho gaya / aaj karna hai / baaki hai, 30 min, revision din pe "Revision + Project" chip, aaj ke din pe "Aaj" chip.
+- Right side me din ke hisaab se icon; din poora ho to green tick.
+- Sirf Plan screen badla. Baaki saari screens, page turn, flip aur button animation waisa hi hai.

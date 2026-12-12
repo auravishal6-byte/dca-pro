@@ -164,3 +164,28 @@ textarea.inp{resize:none;min-height:76px;line-height:1.45}
 
 /* cards, rows and tiles open like a page turning, driven from app.js with the Web Animations
    API so nothing is ever left hidden or tilted if an animation does not run */
+
+/* ---------- 14-day plan: numbered ribbon banners (v1.7) ---------- */
+.rbk-list{margin-top:14px}
+.rbk{position:relative;margin:0 0 24px;padding-right:26px}
+.rbk:last-child{margin-bottom:8px}
+.rbk-card{position:relative;margin-left:14px;background:#fff;border-radius:16px 0 0 16px;min-height:84px;
+  padding:13px 42px 13px 74px;filter:drop-shadow(0 7px 12px rgba(24,45,90,.15))}
+.rbk-card::after{content:'';position:absolute;right:-24px;top:0;bottom:0;width:25px;background:#fff;
+  clip-path:polygon(0 0,100% 50%,0 100%)}
+.rbk.on .rbk-card{box-shadow:inset 0 0 0 2px #C9BFF7}
+.rbk:active .rbk-card{transform:translateY(2px)}
+.rbk-t{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#101A38;line-height:1.3}
+.rbk-s{font-size:11px;color:#5A6480;line-height:1.45;margin-top:4px}
+.rbk-tags{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.rbk-ico{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center}
+.rbk-ribbon{position:absolute;left:0;top:-6px;bottom:-6px;width:64px;border-radius:4px 0 0 4px;z-index:2;
+  background:linear-gradient(168deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 7px 15px rgba(24,45,90,.22)}
+/* the tail that curls under the card */
+.rbk-ribbon::after{content:'';position:absolute;left:0;top:100%;width:40px;height:13px;
+  background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.14));
+  clip-path:polygon(0 0,100% 0,0 100%)}
+.rbk-num{font-size:34px;font-weight:300;color:#fff;letter-spacing:.01em;line-height:1;
+  text-shadow:0 2px 6px rgba(0,0,0,.25)}

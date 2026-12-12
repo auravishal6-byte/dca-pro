@@ -347,7 +347,7 @@ function armFlips(){
   flipEls = [];
   if(rm() || !Element.prototype.animate) return;
   var y = window.scrollY || window.pageYOffset || 0;
-  var els = document.querySelectorAll('.hero, .card, .li, .bub, .grid7 .cell');
+  var els = document.querySelectorAll('.hero, .card, .li, .bub, .rbk, .grid7 .cell');
   for(var i = 0; i < els.length; i++){
     var el = els[i];
     if(el.closest('.msheet') || el.closest('.pgt')) continue;
@@ -576,18 +576,36 @@ VIEWS.core = function(){
 };
 
 /* ---------- plan (rule 2) ---------- */
+var RIB_COL = [
+  ['#FF2D55','#FF7A00'], ['#FF8A00','#FFC400'], ['#B4E619','#3FBF3F'], ['#19C7C7','#0E9AA7'],
+  ['#2F80ED','#5B4BF5'], ['#8B5CF6','#C026D3'], ['#F43F5E','#FF6B3D'], ['#F59E0B','#F97316'],
+  ['#22C55E','#0D9488'], ['#06B6D4','#2563EB'], ['#6366F1','#8B5CF6'], ['#E11D48','#F97316'],
+  ['#0EA5E9','#22D3EE'], ['#F59E0B','#EF4444']
+];
+var DAY_ICON = ['book','bolt','target','chart','bulb','send','trophy','bolt','chart','chart','fire','book','bulb','trophy'];
+
 VIEWS.plan = function(){
   var c = S.course;
   if(!c){ go('topic'); return; }
   var today = todayIdx();
   var rows = c.plan.map(function(d){
     var n = d.day, st = S.done.indexOf(n) >= 0 ? 'done' : (n === today ? 'today' : 'todo');
-    var badge = st === 'done'
-      ? '<div style="width:28px;height:28px;border-radius:9px;background:#E7F8F0;color:#0B7A52;display:flex;align-items:center;justify-content:center;flex:0 0 auto">' + ic('check',14,'#0B7A52',3) + '</div>'
-      : '<div style="width:28px;height:28px;border-radius:9px;background:' + (st === 'today' ? 'linear-gradient(135deg,#4F46E5,#7C3AED)' : '#F2F4F9') + ';color:' + (st === 'today' ? '#fff' : '#667085') + ';font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;flex:0 0 auto">' + n + '</div>';
-    var tag = d.kind === 'revision' ? '<span class="chip a" style="height:22px;font-size:9.5px">Revision + Project</span>' : (st === 'today' ? '<span class="chip" style="height:22px">Aaj</span>' : '');
-    return '<div class="li ' + (st === 'today' ? 'on' : '') + '" onclick="openDay(' + n + ')">' + badge +
-      '<div class="grow" style="font-size:13px;font-weight:' + (st === 'today' ? '650' : '550') + ';color:' + (st === 'done' || st === 'today' ? '#0B1220' : '#475467') + '">' + esc(d.topic) + '</div>' + tag + '</div>';
+    var col = RIB_COL[(n - 1) % RIB_COL.length];
+    var num = (n < 10 ? '0' : '') + n;
+    var sub = st === 'done' ? 'Ho gaya' : (st === 'today' ? 'Aaj karna hai' : 'Baaki hai');
+    sub += ' \u00b7 ' + ((c.mins || 30)) + ' min';
+    var icn = st === 'done' ? 'check' : DAY_ICON[(n - 1) % DAY_ICON.length];
+    var icc = st === 'done' ? '#0EA46B' : col[1];
+    var tag = d.kind === 'revision' ? '<span class="chip a" style="height:21px;font-size:9px">Revision + Project</span>'
+            : (st === 'today' ? '<span class="chip" style="height:21px;font-size:9px">Aaj</span>' : '');
+    return '<div class="rbk' + (st === 'today' ? ' on' : '') + '" onclick="openDay(' + n + ')">' +
+      '<div class="rbk-ribbon" style="--c1:' + col[0] + ';--c2:' + col[1] + '"><span class="rbk-num">' + num + '</span></div>' +
+      '<div class="rbk-card">' +
+        '<div class="rbk-t">' + esc(d.topic) + '</div>' +
+        '<div class="rbk-s">' + sub + '</div>' +
+        (tag ? '<div class="rbk-tags">' + tag + '</div>' : '') +
+        '<div class="rbk-ico">' + ic(icn, 22, icc, 2) + '</div>' +
+      '</div></div>';
   }).join('');
   mount(
     '<div class="sb"><div>9:41</div></div>' +
@@ -598,7 +616,7 @@ VIEWS.plan = function(){
       '<div style="font-size:21px;font-weight:750;color:#4F46E5">' + pct() + '%</div></div>' +
       '<div class="bar" style="margin-top:11px"><i style="width:' + Math.max(pct(), 2) + '%"></i></div>' +
       '<div class="tiny" style="margin-top:8px">' + S.done.length + ' din done · ' + (14 - S.done.length) + ' bache · Day 7 aur Day 14 pe revision + mini project</div></div></div>' +
-    '<div class="wrap" style="margin-top:12px"><div class="card" style="padding:6px">' + rows + '</div></div>' +
+    '<div class="wrap rbk-list">' + rows + '</div>' +
     '<div class="pad"></div>' +
     '<div class="wrap" style="padding-top:12px"><button class="btn" onclick="openDay(' + today + ')">Day ' + today + ' kholo ' + ic('chev',17,'#fff',2.6) + '</button></div>' + nav('plan'), 'plan');
 };
