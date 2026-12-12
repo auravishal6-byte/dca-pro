@@ -338,36 +338,62 @@ function pageTurnOut(app, dir){
   document.body.appendChild(g);
   setTimeout(function(){ if(g.parentNode) g.remove(); }, 520);
 }
-var flipObs = null;
+/* Cards, rows and tiles open like a page turning, but only once they are really on screen.
+   Positions come from layout (measured before any tilt), so a card that is still below the
+   screen can never flip early. The old IntersectionObserver read the tilted box, which sticks
+   out of the viewport, so cards below the fold flipped before he scrolled to them. */
+var flipEls = [], flipTick = 0, flipBatch = 0;
 function armFlips(){
-  if(rm() || !window.IntersectionObserver) return;
+  flipEls = [];
+  if(rm() || !Element.prototype.animate) return;
+  var y = window.scrollY || window.pageYOffset || 0;
   var els = document.querySelectorAll('.hero, .card, .li, .bub, .grid7 .cell');
-  if(!els.length) return;
-  if(!flipObs){ flipObs = new IntersectionObserver(flipCb, { threshold: [0, .12], rootMargin: '0px 0px -4% 0px' }); }
-  else { flipObs.disconnect(); }
   for(var i = 0; i < els.length; i++){
     var el = els[i];
     if(el.closest('.msheet') || el.closest('.pgt')) continue;
-    el.classList.remove('bk-in');
-    el.classList.add('bk');
-    flipObs.observe(el);
+    var r = el.getBoundingClientRect();
+    el.__flipTop = r.top + y;
+    el.__flipH = r.height;
+    el.__flipDone = 0;
+    el.__flipAnim = null;
+    flipEls.push(el);
   }
+  flipBatch = 0;
+  checkFlips();
 }
-function flipCb(entries){
-  var show = [], vh = window.innerHeight;
-  for(var i = 0; i < entries.length; i++){
-    var e = entries[i], el = e.target;
-    if(e.isIntersecting){
-      if(!el.classList.contains('bk-in')) show.push(el);
-    } else if(el.classList.contains('bk-in') && e.boundingClientRect.top > vh * .9){
-      el.classList.remove('bk-in');   /* scrolled back above it: re-arm so it turns again on the way down */
+function checkFlips(){
+  if(!flipEls.length) return;
+  var y = window.scrollY || window.pageYOffset || 0, vh = window.innerHeight || 0;
+  for(var i = 0; i < flipEls.length; i++){
+    var el = flipEls[i], top = el.__flipTop, bot = top + el.__flipH;
+    if(!el.__flipDone){
+      if(top < y + vh - 24 && bot > y + 16) flipOne(el, Math.min(flipBatch++, 5) * 55);
+    } else if(!el.__flipAnim || el.__flipAnim.playState !== 'running'){
+      /* fully off screen again (scrolled back above it): arm it for the next pass */
+      if(el.getBoundingClientRect().top > vh + 80) el.__flipDone = 0;
     }
   }
-  show.sort(function(a, b){ return (a.compareDocumentPosition(b) & 4) ? -1 : 1; });
-  show.forEach(function(el, i){
-    setTimeout(function(){ el.classList.add('bk-in'); }, Math.min(i, 6) * 55);
-  });
 }
+function flipOne(el, delay){
+  el.__flipDone = 1;
+  if(rm() || !el.animate) return;
+  try{
+    el.__flipAnim = el.animate([
+      { opacity: 0, transform: 'perspective(1000px) rotateY(-76deg)', filter: 'brightness(.5)' },
+      { opacity: .92, offset: .14 },
+      { opacity: 1, transform: 'perspective(1000px) rotateY(-24deg)', filter: 'brightness(.92)', offset: .3 },
+      { opacity: 1, transform: 'perspective(1000px) rotateY(5deg)', filter: 'brightness(1)', offset: .74 },
+      { opacity: 1, transform: 'perspective(1000px) rotateY(0deg)', filter: 'brightness(1)' }
+    ], { duration: 580, delay: delay || 0, easing: 'cubic-bezier(.22,.9,.28,1)', fill: 'backwards' });
+  }catch(e){ el.__flipAnim = null; }
+}
+function onFlipScroll(){
+  if(flipTick) return;
+  var raf = window.requestAnimationFrame || function(f){ return setTimeout(f, 16); };
+  flipTick = raf(function(){ flipTick = 0; flipBatch = 0; checkFlips(); });
+}
+window.addEventListener('scroll', onFlipScroll, { passive: true });
+window.addEventListener('resize', onFlipScroll, { passive: true });
 /* every button press turns its own little page */
 document.addEventListener('click', function(e){
   if(rm()) return;

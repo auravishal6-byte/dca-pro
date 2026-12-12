@@ -1,4 +1,4 @@
-# DCA Pro (v1.6)
+# DCA Pro (v1.6.1)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -58,3 +58,9 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - Har button dabane pe button khud halka sa palatta hai.
 - Baaki sab v1.5 jaisa hi hai: layout, wording, music, tutor, progress, scores.
 - Phone me "Remove animations" on ho to koi flip nahi chalta, sab turant dikhta hai.
+
+## v1.6.1 (Dec 12, 2026)
+- Fix: neeche wale cards screen pe aane se pehle hi palat rahe the. Ab flip sirf tab shuru hota hai jab card asli me screen me aa jata hai, aur off-screen card kabhi nahi palatta.
+- Fix: last card (SELF-CHECK SAWAAL) adhoora palta hua atak jata tha. Ab koi card beech me nahi rukta, page poora neeche tak scroll hota hai aur sab kuch poora dikhta hai.
+- Flip ab Web Animations API se chalta hai, CSS class se nahi: agar animation kisi phone pe na chale to card seedha dikhega, adhoora ya gayab nahi.
+- Baaki sab v1.6 jaisa hi.
