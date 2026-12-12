@@ -1,4 +1,4 @@
-# DCA Pro (v1.7)
+# DCA Pro (v1.7.1)
 
 Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course banata hai:
 20% core (Rule 1) → 14-din plan (Rule 2) → Hinglish tutor jo galat par sirf hint deta hai (Rule 3)
@@ -71,3 +71,8 @@ Gemini-powered DCA course app. Koi bhi topic do, app tumhare 5 rules pe course b
 - Row pe wahi purani info: din ka topic, ho gaya / aaj karna hai / baaki hai, 30 min, revision din pe "Revision + Project" chip, aaj ke din pe "Aaj" chip.
 - Right side me din ke hisaab se icon; din poora ho to green tick.
 - Sirf Plan screen badla. Baaki saari screens, page turn, flip aur button animation waisa hi hai.
+
+## v1.7.1 (Dec 12, 2026)
+- Naya launcher icon: green pencil jiska shaving upar mudkar bulb jaisa curl banata hai, pencil ki tip curl ke andar (filament jaisi).
+- Asli Android adaptive icon - alag background aur foreground layers, 66dp safe zone ke andar, saari densities (mdpi se xxxhdpi) + anydpi-v26 XML. Purane launcher ke liye square aur round png bhi.
+- App ke andar kuch nahi badla.
